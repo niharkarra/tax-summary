@@ -73,6 +73,8 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;margin-top:10px}
       <div class="sub" id="sub">Federal returns, year by year</div>
       <nav class="pills">
         <a class="pill" href="#overview">Overview</a>
+        <a class="pill" href="#summary">Summary</a>
+        <a class="pill" href="#income">Wages → income</a>
         <a class="pill" href="#compare">Compare years</a>
         <a class="pill" href="#years">Each year</a>
       </nav>
@@ -126,11 +128,27 @@ function refunds(Y){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Refund or amount owed by year">${b}</svg>
   <div class="legend"><span><i style="background:#16a34a"></i>Refund</span><span><i style="background:#dc2626"></i>Owed</span></div>`}
 
+function sumTable(Y){
+  const S=k=>Y.reduce((a,y)=>a+(typeof k==="function"?k(y):y[k]),0);
+  const ro=v=>`<td class="${v<0?"neg":"pos"}">${v<0?"owed ":"refund "}${usd(Math.abs(v))}</td>`;
+  let h=`<thead><tr><th>Year</th><th>W-2 wages</th><th>Total income</th><th>Total federal tax</th><th>Tax % of W-2 wages</th><th>Withheld from pay</th><th>Refund / owed</th></tr></thead><tbody>`;
+  for(const y of Y)h+=`<tr><td>${y.year}</td><td>${usd(y.wages)}</td><td>${usd(y.totalIncome)}</td><td>${usd(y.totalTax)}</td><td><b>${pct(y.totalTax,y.wages)}</b></td><td>${usd(y.withheld)}</td>${ro(net(y))}</tr>`;
+  const n=S(net);
+  h+=`<tr class="tot"><td>Total</td><td>${usd(S("wages"))}</td><td>${usd(S("totalIncome"))}</td><td>${usd(S("totalTax"))}</td><td>${pct(S("totalTax"),S("wages"))}</td><td>${usd(S("withheld"))}</td><td class="${n<0?"neg":"pos"}">net ${n<0?"owed ":"refund "}${usd(Math.abs(n))}</td></tr>`;
+  return `<div class="tbl"><table>${h}</tbody></table></div>`}
+
+function bridge(Y){
+  const c=v=>v?`<td class="${v<0?"neg":""}">${v>0?"+":"−"}${usd(Math.abs(v))}</td>`:"<td>–</td>";
+  let h=`<thead><tr><th>Year</th><th>W-2 wages</th><th>Interest &amp; dividends</th><th>Retirement</th><th>Capital gain / loss</th><th>Rental &amp; side income</th><th>Total income</th></tr></thead><tbody>`;
+  for(const y of Y)h+=`<tr><td>${y.year}</td><td>${usd(y.wages)}</td>${c(y.interest+y.dividends)}${c(y.retirement)}${c(y.capGain)}${c(y.sch1)}<td><b>${usd(y.totalIncome)}</b></td></tr>`;
+  return `<div class="tbl"><table>${h}</tbody></table></div>
+  <ul class="notes"><li><b>Capital loss:</b> stock losses beyond gains offset at most $3,000 of other income a year; the rest carries forward.</li><li><b>Rental &amp; side income:</b> the India rental property shows a paper loss each year (depreciation and expenses); from 2022 DoorDash and other gig income is netted in the same Schedule 1 line.</li></ul>`}
+
 function compare(Y){
   const rows=[
     ["sep","Income"],["W-2 wages","wages"],["Interest & dividends",y=>y.interest+y.dividends],["Retirement (IRA / pension)","retirement"],["Capital gain / loss","capGain"],["Rental & side income (Sch 1)","sch1"],["tot","Total income","totalIncome"],["Adjustments","adjustments",-1],["tot","Adjusted gross income","agi"],
     ["sep","Tax"],["Deduction","deduction",-1],["QBI deduction","qbi",-1],["tot","Taxable income","taxable"],["Tax before credits","taxBefore"],["Credits","credits",-1],["Other taxes","otherTaxes"],["tot","Total federal tax","totalTax"],
-    ["sep","Paid and result"],["Withheld","withheld"],["Refundable credits","refundable"],["tot","Refund (+) / owed (−)",net],["Effective rate (tax ÷ AGI)",y=>pct(y.totalTax,y.agi)],["Tax ÷ W-2 wages",y=>pct(y.totalTax,y.wages)]];
+    ["sep","Paid and result"],["Withheld","withheld"],["Refundable credits","refundable"],["tot","Refund (+) / owed (−)",net],["Effective rate (tax ÷ AGI)",y=>pct(y.totalTax,y.agi)],["Tax % of W-2 wages",y=>pct(y.totalTax,y.wages)]];
   let h=`<thead><tr><th>Line</th>${Y.map(y=>`<th>${y.year}</th>`).join("")}</tr></thead><tbody>`;
   for(const r of rows){
     if(r[0]==="sep"){h+=`<tr class="sep"><td colspan="${Y.length+1}">${r[1]}</td></tr>`;continue}
@@ -160,7 +178,7 @@ function yearCard(y,open){
   const tw=Math.min(100,y.totalTax/tot*100),kw=Math.max(0,Math.min(100-tw,(y.wages-y.totalTax)/tot*100));
   return `<details class="card yr" id="y${y.year}" ${open?"open":""} style="border-left-color:${r>=0?"var(--ok)":"var(--bad)"}">
     <summary><div><div class="y">${y.year}</div><div class="meta">${esc(y.form)} · ${esc(y.status)}${y.signed?" · signed "+fmtDate(y.signed):""}</div></div>
-    <div style="text-align:right"><span class="badge ${r>=0?"r":"d"}">${r>=0?"Refund ":"Owed "}${usd(Math.abs(r))}</span><div class="meta" style="margin-top:3px">${pct(y.totalTax,y.agi)} of AGI</div></div></summary>
+    <div style="text-align:right"><span class="badge ${r>=0?"r":"d"}">${r>=0?"Refund ":"Owed "}${usd(Math.abs(r))}</span><div class="meta" style="margin-top:3px">${pct(y.totalTax,y.wages)} of W-2 wages</div></div></summary>
     <div class="yb"><div class="bar" title="Share of wages paid as federal tax"><span style="width:${tw}%;background:#0ea5e9"></span><span style="width:${kw}%;background:#c7d2fe"></span></div>
     <div class="meta" style="margin-bottom:8px">Federal tax was ${pct(y.totalTax,y.wages)} of W-2 wages</div>
     <div class="flow">${f.join("")}</div>
@@ -173,9 +191,9 @@ function build(D){
   $("#sub").textContent=`Federal returns ${Y[0].year}–${L.year} · ${D.source&&/Texas/.test(D.source)?"Texas (no state income tax)":""}`;
   $("#out").innerHTML=`
   <div class="stats" id="overview">
-    <div class="card stat"><div class="k">Latest year · ${L.year}</div><div class="v">${usd(L.agi)}</div><div class="h">AGI · tax ${usd(L.totalTax)} (${pct(L.totalTax,L.agi)})</div></div>
+    <div class="card stat"><div class="k">Latest year · ${L.year}</div><div class="v">${usd(L.agi)}</div><div class="h">AGI · tax ${usd(L.totalTax)} (${pct(L.totalTax,L.wages)} of wages)</div></div>
     <div class="card stat g"><div class="k">Latest result</div><div class="v ${net(L)<0?"neg":"pos"}">${net(L)>=0?"+":"−"}${usd(Math.abs(net(L)))}</div><div class="h">${net(L)>=0?"refund":"owed"} for ${L.year}</div></div>
-    <div class="card stat s"><div class="k">Federal tax paid · ${Y.length} yrs</div><div class="v">${usd(taxSum)}</div><div class="h">${pct(taxSum,agiSum)} of all AGI · ${pct(taxSum,wSum)} of wages</div></div>
+    <div class="card stat s"><div class="k">Federal tax paid · ${Y.length} yrs</div><div class="v">${usd(taxSum)}</div><div class="h">${pct(taxSum,wSum)} of W-2 wages</div></div>
     <div class="card stat p"><div class="k">Refunds received</div><div class="v">${usd(refSum)}</div><div class="h">Biggest: ${usd(net(best))} in ${best.year}</div></div>
     <div class="card stat o"><div class="k">Peak wages</div><div class="v">${usd(Math.max(...Y.map(y=>y.wages)))}</div><div class="h">in ${Y.reduce((a,b)=>b.wages>a.wages?b:a).year}</div></div>
   </div>
@@ -183,6 +201,8 @@ function build(D){
     <div class="card"><h2>Income and tax by year <small>hover a bar for the amount</small></h2>${chart(Y)}</div>
     <div class="card" style="border-left-color:var(--ok)"><h2>Refund or owed</h2>${refunds(Y)}</div>
   </section>
+  <section class="card" id="summary" style="border-left-color:#a855f7"><h2>Yearly summary <small>tax as a share of W-2 wages</small></h2>${sumTable(Y)}</section>
+  <section class="card" id="income" style="border-left-color:var(--warn)"><h2>From W-2 wages to total income</h2>${bridge(Y)}</section>
   <section class="card" id="compare" style="border-left-color:var(--accent-2)"><h2>Compare years <small>from each Form 1040; swipe sideways on a phone</small></h2>${compare(Y)}</section>
   <section id="years"><h2 style="margin-top:4px">Each year <small>tap a year to fold it</small></h2><div class="years">${[...Y].reverse().map((y,i)=>yearCard(y,i<2)).join("")}</div></section>
   <footer>${esc(D.source||"")}<br>Figures come from the filed returns. This page holds no data; it reads a private file with your token.</footer>`;
