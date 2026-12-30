@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#f4f6fb;--surface:rgba(255,255,255,.78);--text:#111827;--muted:#5b6475;--border:#e3e7ef;--accent:#4f46e5;--accent-2:#0ea5e9;--ok:#16a34a;--ok-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--warn:#d97706}
 *{box-sizing:border-box}
-body{margin:0;font:13.5px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
+body{margin:0;font:13.5px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
 body:before{content:"";position:fixed;inset:-20%;z-index:-2;background:radial-gradient(40% 35% at 20% 20%,rgba(79,70,229,.16),transparent 70%),radial-gradient(35% 30% at 80% 30%,rgba(14,165,233,.16),transparent 70%),radial-gradient(40% 35% at 50% 85%,rgba(168,85,247,.10),transparent 70%);animation:drift 30s ease-in-out infinite alternate}
 body:after{content:"";position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(17,24,39,.07) 1px,transparent 1px);background-size:18px 18px}
 @keyframes drift{to{transform:translate(4%,-3%) rotate(3deg)}}
@@ -46,13 +46,13 @@ thead th{background:#eef0f7;font-weight:700;color:#374151}
 tr.tot td{font-weight:700}
 tr.sep td{background:#f3f4f8;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:left;font-weight:700}
 .neg{color:var(--bad)}.pos{color:var(--ok)}
-.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
 .yr{padding:0;overflow:hidden}
 .yr summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .yr summary::-webkit-details-marker{display:none}
 .yr .y{font-size:18px;font-weight:800}
 .yr .meta{font-size:11.5px;color:var(--muted)}
-.badge{padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge{white-space:nowrap;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
 .badge.r{background:var(--ok-bg);color:#166534}.badge.d{background:var(--bad-bg);color:#991b1b}
 .yb{padding:0 14px 12px}
 .flow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px}
@@ -122,7 +122,7 @@ function refunds(Y){
   Y.forEach((y,i)=>{const v=net(y),x=pl+gw*i+gw/2,h=Math.abs(v)*sc,top=v>=0?mid-h:mid;
     b+=`<rect x="${x-bw/2}" y="${top}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="${v>=0?"#16a34a":"#dc2626"}"><title>${y.year}: ${v>=0?"refund ":"owed "}${usd(Math.abs(v))}</title></rect>
     <text x="${x}" y="${v>=0?top-4:top+h+11}" text-anchor="middle" style="font-weight:700;fill:${v>=0?"#166534":"#991b1b"}">${kk(Math.abs(v))}</text>
-    <text x="${x}" y="${H-8}" text-anchor="middle">${String(y.year).slice(2)}'</text>`});
+    <text x="${x}" y="${H-8}" text-anchor="middle">'${String(y.year).slice(2)}</text>`});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Refund or amount owed by year">${b}</svg>
   <div class="legend"><span><i style="background:#16a34a"></i>Refund</span><span><i style="background:#dc2626"></i>Owed</span></div>`}
 
